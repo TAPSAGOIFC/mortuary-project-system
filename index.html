@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tapsagoi Mortuary Management System (Offline Demo)</title>
+<style>
+  :root{--accent:#0b66c3;--bg:#f4f6fb;--card:#ffffff}
+  body{font-family:Inter,Segoe UI,Arial;margin:0;background:var(--bg);color:#111}
+  header{background:var(--accent);color:#fff;padding:18px 22px;display:flex;align-items:center;justify-content:space-between}
+  header h1{margin:0;font-size:18px}
+  .wrap{max-width:1100px;margin:20px auto;padding:0 16px}
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:16px}
+  .card{background:var(--card);padding:14px;border-radius:8px;box-shadow:0 2px 8px rgba(10,10,10,.06)}
+  label{display:block;font-size:13px;margin:8px 0 4px}
+  input[type="text"],input[type="password"],input[type="date"],input[type="number"],select,textarea{
+    width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;box-sizing:border-box;font-size:14px
+  }
+  button{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:6px;cursor:pointer}
+  button.secondary{background:#6c757d}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;font-size:13px}
+  .small{font-size:12px;color:#555}
+  .flex{display:flex;gap:8px;align-items:center}
+  .center{text-align:center}
+  .danger{background:#d9534f}
+  .notice{padding:10px;border-radius:6px;background:#e9f4ff;color:#06457a;margin-bottom:10px}
+  footer{font-size:12px;color:#666;text-align:center;padding:20px 0}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  /* hide dashboard until login */
+  #dashboard{display:none;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Tapsagoi Mortuary Management System — Offline Demo</h1>
+  <div id="userArea" class="small">Not logged in</div>
+</header>
+
+<div class="wrap">
+
+  <!-- LOGIN CARD -->
+  <div class="card" id="loginCard">
+    <h3>Admin Login</h3>
+    <p class="small">Enter admin password to open dashboard. Default: <strong>admin123</strong></p>
+    <label>Password</label>
+    <input id="adminPass" type="password" placeholder="Admin password">
+    <div style="margin-top:10px">
+      <button onclick="login()">Login</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD CONTENT -->
+  <div id="dashboard">
+    <div class="grid">
+      <div>
+        <!-- REGISTER DECEASED -->
+        <div class="card" id="registerCard">
+          <h3>Register Deceased</h3>
+          <div class="notice">Fill the form and click <strong>Save Deceased</strong></div>
+
+          <label>Full Name</label><input id="d_name" type="text" placeholder="Full name">
+          <label>Gender</label>
+          <select id="d_gender"><option value="">Select</option><option>Male</option><option>Female</option></select>
+          <label>Date of Death</label><input id="d_dod" type="date">
+          <label>Date Admitted</label><input id="d_admit" type="date">
+          <label>Cause of Death</label><input id="d_cause" type="text" placeholder="Cause of death">
+          <label>Next of Kin Name</label><input id="kin_name" type="text" placeholder="Next of kin">
+          <label>Next of Kin Contact</label><input id="kin_contact" type="text" placeholder="+2547...">
+          <label>Assigned Unit (e.g. Freezer A1)</label><input id="unit" type="text" placeholder="Freezer A1">
+          <label>Notes</label><textarea id="d_notes" rows="2" placeholder="Additional notes"></textarea>
+
+          <div style="margin-top:10px" class="flex">
+            <button onclick="saveDeceased()">Save Deceased</button>
+            <button class="secondary" onclick="clearDeceasedForm()">Clear</button>
+          </div>
+        </div>
+
+        <!-- DECEASED LIST -->
+        <div class="card">
+          <h3>Deceased Records</h3>
+          <div class="small">All registered bodies stored locally.</div>
+          <table id="tblDeceased">
+            <thead><tr><th>Name</th><th>Admitted</th><th>Unit</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <!-- BILLING & RELEASE -->
+        <div class="card" style="margin-top:12px">
+          <h3>Billing & Release</h3>
+          <label>Select Deceased</label>
+          <select id="select_for_bill"></select>
+          <label>Amount Charged (KES)</label><input id="bill_amount" type="number" min="0" value="0">
+          <label>Paid (KES)</label><input id="bill_paid" type="number" min="0" value="0">
+          <label>Release Date</label><input id="release_date" type="date">
+          <label>Released To (Name)</label><input id="release_to" type="text" placeholder="Recipient name">
+          <div style="margin-top:10px" class="flex">
+            <button onclick="saveBilling()">Save Billing</button>
+            <button class="secondary" onclick="releaseBody()">Release Body</button>
+          </div>
+        </div>
+
+      </div>
+
+      <div>
+        <!-- STORAGE UNITS -->
+        <div class="card">
+          <h3>Storage Units</h3>
+          <label>Unit ID (e.g. A1)</label><input id="new_unit" placeholder="Freezer A1">
+          <label>Capacity (slots)</label><input id="unit_capacity" type="number" min="1" value="1">
+          <div style="margin-top:8px" class="flex">
+            <button onclick="addStorageUnit()">Add Unit</button>
+            <button class="secondary" onclick="loadUnits()">Refresh</button>
+          </div>
+          <table id="tblUnits" style="margin-top:10px">
+            <thead><tr><th>Unit</th><th>Capacity</th><th>Occupied</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <!-- NEXT OF KIN -->
+        <div class="card" style="margin-top:12px">
+          <h3>Next of Kin</h3>
+          <div id="kinList" class="small"></div>
+        </div>
+
+        <!-- REPORTS -->
+        <div class="card" style="margin-top:12px">
+          <h3>Reports & Export</h3>
+          <div class="small">Export dataset as CSV.</div>
+          <div style="margin-top:8px" class="flex">
+            <button onclick="exportCSV()">Export All CSV</button>
+          </div>
+        </div>
+
+        <!-- SYSTEM INFO -->
+        <div class="card" style="margin-top:12px">
+          <h3>System Info</h3>
+          <div id="counts" class="small"></div>
+          <div style="margin-top:10px">
+            <button class="danger" onclick="logout()">Logout</button>
+            <button class="secondary" onclick="resetData()">Reset Data</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>Offline Mortuary Management System — Demo Mode</footer>
+
+<script>
+const ADMIN_PASSWORD = "admin123";
+let currentUser = null;
+
+function login(){
+  const p = document.getElementById("adminPass").value.trim();
+  if(p === ADMIN_PASSWORD){
+    currentUser = "admin";
+    document.getElementById("userArea").innerText = "Logged in as Admin";
+    document.getElementById("loginCard").style.display = "none";
+    document.getElementById("dashboard").style.display = "block";
+    loadAll();
+    alert("Welcome, Admin! Dashboard unlocked.");
+  } else {
+    alert("Invalid password. Try again.");
+  }
+}
+
+function logout(){
+  currentUser = null;
+  document.getElementById("loginCard").style.display = "block";
+  document.getElementById("dashboard").style.display = "none";
+  document.getElementById("userArea").innerText = "Not logged in";
+  alert("Logged out.");
+}
+
+/* ======= LocalStorage helpers ======= */
+function uid(prefix='id'){ return prefix + '_' + Date.now() + '_' + Math.floor(Math.random()*9000); }
+function getData(key){ return JSON.parse(localStorage.getItem(key) || '[]'); }
+function setData(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+function resetData(){ if(confirm('Reset all data?')){ localStorage.clear(); loadAll(); alert('Data cleared.'); } }
+
+/* ======= Basic operations ======= */
+function saveDeceased(){
+  if(!currentUser) return alert("Please log in as admin first.");
+  const d = {
+    id: uid('dec'),
+    name: document.getElementById('d_name').value.trim(),
+    gender: document.getElementById('d_gender').value,
+    date_of_death: document.getElementById('d_dod').value,
+    date_admitted: document.getElementById('d_admit').value || new Date().toISOString().slice(0,10),
+    cause: document.getElementById('d_cause').value.trim(),
+    kin_name: document.getElementById('kin_name').value.trim(),
+    kin_contact: document.getElementById('kin_contact').value.trim(),
+    unit: document.getElementById('unit').value.trim(),
+    notes: document.getElementById('d_notes').value.trim(),
+    status: 'In Storage',
+    billing: { amount:0, paid:0 },
+    release: null
+  };
+  if(!d.name) return alert('Enter full name.');
+  const arr = getData('deceased'); arr.push(d); setData('deceased', arr);
+  clearDeceasedForm(); loadAll(); alert('Deceased saved.');
+}
+function clearDeceasedForm(){
+  ['d_name','d_gender','d_dod','d_admit','d_cause','kin_name','kin_contact','unit','d_notes'].forEach(id=>document.getElementById(id).value='');
+}
+function loadDeceased(){
+  const arr = getData('deceased'); const tbody = document.querySelector('#tblDeceased tbody'); tbody.innerHTML='';
+  arr.forEach(d=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${d.name}</td><td>${d.date_admitted}</td><td>${d.unit}</td><td>${d.status}</td>
+    <td><button onclick="deleteDeceased('${d.id}')" class="danger">Delete</button></td>`;
+    tbody.appendChild(tr);
+  });
+  updateCounts();
+}
+function deleteDeceased(id){
+  if(confirm("Delete this record?")){
+    let arr=getData('deceased'); arr=arr.filter(x=>x.id!==id); setData('deceased',arr);
+    loadAll();
+  }
+}
+function addStorageUnit(){
+  const id=document.getElementById('new_unit').value.trim();
+  const cap=parseInt(document.getElementById('unit_capacity').value)||1;
+  if(!id) return alert("Enter unit id");
+  const units=getData('units'); if(units.find(u=>u.id===id)) return alert("Unit exists");
+  units.push({id,capacity:cap,occupied:0}); setData('units',units);
+  document.getElementById('new_unit').value=''; loadUnits();
+}
+function loadUnits(){
+  const units=getData('units'); const tbody=document.querySelector('#tblUnits tbody'); tbody.innerHTML='';
+  units.forEach(u=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${u.id}</td><td>${u.capacity}</td><td>${u.occupied}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+function saveBilling(){
+  const id=document.getElementById('select_for_bill').value; if(!id) return alert("Select deceased");
+  const arr=getData('deceased'); const d=arr.find(x=>x.id===id);
+  d.billing.amount=Number(document.getElementById('bill_amount').value);
+  d.billing.paid=Number(document.getElementById('bill_paid').value);
+  setData('deceased',arr); alert('Billing updated.'); loadAll();
+}
+function releaseBody(){
+  const id=document.getElementById('select_for_bill').value; if(!id) return alert("Select deceased");
+  const arr=getData('deceased'); const d=arr.find(x=>x.id===id);
+  d.status="Released"; setData('deceased',arr); alert('Body released.'); loadAll();
+}
+function exportCSV(){
+  const arr=getData('deceased');
+  let csv="Name,Gender,Admitted,Unit,Status,Kin,Contact\n";
+  arr.forEach(d=>{csv+=`${d.name},${d.gender},${d.date_admitted},${d.unit},${d.status},${d.kin_name},${d.kin_contact}\n`;});
+  const blob=new Blob([csv],{type:'text/csv'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='mortuary_records.csv'; a.click();
+}
+function loadAll(){
+  loadDeceased(); loadUnits(); fillSelect();
+}
+function fillSelect(){
+  const sel=document.getElementById('select_for_bill'); sel.innerHTML='<option value="">--Select--</option>';
+  getData('deceased').forEach(d=> sel.innerHTML+=`<option value="${d.id}">${d.name}</option>`);
+}
+function updateCounts(){
+  const c=document.getElementById('counts'); c.innerText=`Deceased: ${getData('deceased').length} | Units: ${getData('units').length}`;
+}
+
+/* init sample data */
+(function init(){
+  if(!localStorage.getItem('units')) setData('units',[{id:'Freezer A1',capacity:2,occupied:0}]);
+  if(!localStorage.getItem('deceased')) setData('deceased',[]);
+})();
+</script>
+
+</body>
+</html>
